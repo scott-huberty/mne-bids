@@ -639,7 +639,7 @@ def _read_one_eye_physio(raw_tsv_fpath):
     ch_info = {}
     # The first column is 'timestamp' so skip it
     for col_idx, ch_name in enumerate(cols[1:], start=1):
-        unit_str = sidecar[ch_name]["Units"]
+        unit_str = sidecar.get(ch_name, {}).get("Units", "arbitrary")
         ch_type = _infer_et_type(ch_name)
 
         # Append recording entity suffix (eye1/eye2) to channel names.
@@ -657,6 +657,11 @@ def _read_one_eye_physio(raw_tsv_fpath):
         )
 
     data_dict = _from_tsv(raw_tsv_fpath, dtypes=float)
+    # Convert millimeters to meters (MNE uses SI units)
+    for col_name in cols[1:]:
+        units = sidecar.get(col_name, {}).get("Units")
+        if units == "mm" and _infer_et_type(col_name) != "misc":
+            data_dict[col_name] = np.asarray(data_dict[col_name]) / 1000
     # Append recording entity suffix to channel names.
     for col_name in list(data_dict.keys()):
         if col_name != "timestamp":
